@@ -1,0 +1,33 @@
+# Local environment and scratch files
+.venv/
+.runtime-temp/
+.tmp/
+.demo-state.json
+_local/
+
+# Runtime data, credentials, private voice samples and the private juan skill
+backend/data/
+backend/models/
+samples/
+backend/skills/juan/
+
+# Frontend dependencies, build output and local env
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.local
+frontend/.env.*.local
+frontend/test-output/*
+!frontend/test-output/.gitkeep
+
+# Generated evaluation reports
+backend/eval/*report*.json
+backend/eval/ablation.json
+
+# Python / pytest caches and temporary test databases
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+.pytest_cache/
+backend/pytest-of-*/
+backend/xj_test_*/

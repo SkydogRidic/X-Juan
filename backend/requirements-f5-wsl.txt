@@ -1,0 +1,35 @@
+# F5-TTS worker · WSL Ubuntu 环境依赖（在已装 CUDA 版 PyTorch 的 Python 环境里安装）
+# 本次实测环境：Python 3.13.13 / torch 2.12.0+cu130 / torchaudio 2.11.0+cu130 / RTX 4060 8GB
+# torch 与 torchaudio 请先从 NVIDIA CUDA 对应的 PyTorch index 安装，本文件不负责替换它们。
+# 注意：backend/scripts/local_tts_server.py 已绕过 trainer 的 accelerate/wandb 依赖，
+# 所以这个“仅推理”的最小安装不需要 deepspeed、wandb、datasets、gradio。
+f5-tts==1.2.0
+vocos==0.1.0
+encodec==0.1.1
+x-transformers==2.35.16
+torchdiffeq==0.2.5
+rjieba==0.2.2
+einops==0.8.2
+einx==0.4.3
+assoc-scan==0.1.0
+torch-einops-utils==0.2.11
+loguru==0.8.0
+librosa==1.0.1
+numpy==2.3.5
+scipy==1.17.1
+soundfile==0.14.0
+safetensors==0.8.0
+transformers==5.24.0
+huggingface_hub==1.33.0
+tokenizers==0.23.1
+cached-path==1.8.10
+pydub==0.25.1
+hydra-core==1.3.8
+omegaconf==2.3.1
+matplotlib==3.10.9
+PyYAML==6.0.2
+tqdm==4.67.3
+pypinyin==0.55.0
+Unidecode==1.4.0
+inflect==7.5.0
+anyascii==0.3.3

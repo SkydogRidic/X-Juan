@@ -1,0 +1,15 @@
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+pyyaml>=6.0
+numpy>=1.26
+python-docx>=1.1
+openpyxl>=3.1
+openai>=1.0
+requests>=2.31
+# 本机按钮录音转写（可选；不装时语音识别不可用，文字问答不受影响）
+faster-whisper>=1.2
+# faster-whisper 1.2.1 调用 av.open(metadata_errors=...)，PyAV 19 已不接受该参数
+av>=11,<16
+# 可选：启用 bge 真语义向量时安装
+# sentence-transformers>=3.0

@@ -1,0 +1,28 @@
+import { chromium } from 'playwright-core';
+
+const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5174';
+const browser = await chromium.launch({ channel: 'msedge', headless: true });
+const page = await browser.newPage({ viewport: { width: 1500, height: 1000 } });
+const errors = [];
+page.on('pageerror', (error) => errors.push(error.message));
+await page.goto(`${BASE}/admin/login`, { waitUntil: 'networkidle' });
+await page.getByPlaceholder('admin').fill('admin');
+await page.getByPlaceholder('••••••').fill('admin');
+await page.getByRole('button', { name: '进入后台' }).click();
+await page.waitForURL('**/admin/dashboard', { timeout: 15000 });
+await page.goto(`${BASE}/admin/voices`, { waitUntil: 'networkidle' });
+await page.getByRole('heading', { name: /当前景区声线/ }).waitFor();
+await page.getByRole('tab', { name: /豆包复刻/ }).click();
+await page.getByRole('heading', { name: '第 1 步：豆包语音凭据' }).waitFor();
+const ways = await page.getByRole('tab', { name: /^方式 [AB]/ }).allInnerTexts();
+const deleteButtons = await page.getByRole('button', { name: '删除声线' }).count();
+if (!deleteButtons) throw new Error('声线库没有显示删除声线按钮');
+await page.getByRole('tab', { name: /^方式 B/ }).click();
+await page.getByRole('button', { name: /方式 B：上传样本并训练/ }).waitFor();
+await page.screenshot({ path: 'test-output/22b-admin-voices-doubao.png', fullPage: true });
+await page.getByRole('tab', { name: /开源 · 本机 F5-TTS/ }).click();
+await page.getByRole('button', { name: /保存为 F5-TTS 声线/ }).waitFor();
+console.log(JSON.stringify({ ways, deleteButtons, backToLocal: true }));
+await browser.close();
+if (errors.length) console.log(errors.join('\n'));
+process.exit(errors.length ? 1 : 0);

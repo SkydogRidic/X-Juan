@@ -1,0 +1,98 @@
+# ==================== 景区智搜后台配置 ====================
+# 相对路径均相对 backend/ 目录解析。
+
+app:
+  host: "127.0.0.1"
+  port: 8765
+  secret: "xj-dev-secret-change-me"   # 管理端 token 签名密钥，上线前务必修改
+  admin_user: "admin"                 # 首次启动写入 admin_user（PBKDF2 哈希，不存明文）
+  admin_password: "admin"
+  db_path: "data/xiaojuan.db"
+  upload_dir: "data/uploads"
+  token_hours: 2                      # 访问令牌有效期（SRS 3.1.4 建议 2 小时）
+  refresh_token_hours: 168            # 刷新令牌有效期（SRS 建议 7 天）
+
+# ---------- 向量化（可插拔） ----------
+embedding:
+  provider: "hash"        # hash = 内置轻量字向量（无需模型）；bge = 真语义向量
+  dim: 512                # hash 提供方的向量维度
+  bge_model_path: ""      # 例如 "D:/models/bge-large-zh-v1.5"，填好后 provider 改为 bge
+  device: "cpu"           # bge 用 cuda / cpu
+
+# ---------- 大模型（答案生成的最后一环） ----------
+# 不填 api_base / model，或云服务缺少密钥时，/api/public/ask 返回抽取式答案（不调用大模型），系统照常可跑。
+# 任何 OpenAI 兼容接口都可以，换服务只改下面三行：
+#   DeepSeek：api_base: "https://api.deepseek.com/v1"                  model: "deepseek-chat"
+#   Qwen：    api_base: "https://dashscope.aliyuncs.com/compatible-mode/v1"  model: "qwen-plus"
+#   本机：    api_base: "http://127.0.0.1:11434/v1"                    model: "qwen2.5:7b"（Ollama，不需要密钥）
+# 密钥留空即可：后台从环境变量 XJ_LLM_API_KEY 读取，不把 key 写进文件。
+# 保存密钥：双击 设置模型密钥.bat；检查配置：python scripts/check_llm.py
+llm:
+  api_base: "https://api.deepseek.com/v1"
+  api_key: ""                 # 留空，实际密钥从环境变量 XJ_LLM_API_KEY 读取
+  model: "deepseek-chat"
+  temperature: 0.2
+  max_tokens: 800
+  timeout_sec: 30
+
+# ---------- 检索 ----------
+retrieval:
+  top_k: 5
+  min_score: 0.05
+
+# ---------- 多轮对话（游客端“AI 导游”页，POST /api/public/ask/stream） ----------
+# 模型看了最近几轮的对话，再决定这一轮查不查资料、查什么。历史取自 qa_log 里同一会话的问答。
+chat:
+  history_turns: 10        # 带给模型的历史轮数（一问一答算一轮）
+  max_history_chars: 6000  # 历史总字数上限，超了从最早的一轮开始丢
+
+# ---------- 切块 ----------
+chunking:
+  max_chars: 500          # 单块最大字数，超出继续按句切分
+  pair_sentences: true    # true = 相邻两句合并为一块（沿用 lmam 思路）
+  embed_title: true       # true = 向量编码“标题 + 正文”（标题带景点名与字段名）；false = 只编码正文
+
+# ---------- 接口限流（SRS 3.1.4（6）） ----------
+# 进程内滑动窗口；多实例部署时可换 Redis。接口密钥另有 api_key.daily_limit。
+limits:
+  public_per_minute: 300      # 游客端普通接口：每 IP 每分钟
+  ask_per_minute: 60          # 问答接口：每 IP 每分钟（含 SSE）
+
+# ---------- 首次导入 ----------
+seed:
+  package_dir: "seed"   # 三份示例资料所在目录（相对 backend/）
+
+# ---------- 豆包声音复刻（管理后台也可填写；密钥不会回显） ----------
+# 新版控制台只填 api_key；旧版控制台填 app_id + access_token（二选一）。
+# 也可以不放这里，改用环境变量 DOUBAO_TTS_API_KEY / DOUBAO_TTS_APP_ID /
+# DOUBAO_TTS_ACCESS_TOKEN；保存到管理后台后落在 data/runtime_settings.json，不进仓库。
+voice:
+  provider: "doubao"
+  model: "seed-icl-2.0"
+  api_key: ""
+  app_id: ""
+  access_token: ""
+  base_url: "https://openspeech.bytedance.com"
+  # 开源后备：本机 F5-TTS v1 Base worker（默认 http://127.0.0.1:8770）
+  local_url: "http://127.0.0.1:8770"
+  # 由 start-demo.ps1 通过 WSL 启动（受限 Python 子进程不总能调用 WSL）；
+  # 若你手动用 uvicorn 启动，请同时运行 backend/scripts/local_tts_wsl.sh start。
+  local_autostart: false
+  wsl_distro: "Ubuntu"
+
+# ---------- 文本技能包（SKILL.md，只注入说明，不执行代码） ----------
+skills:
+  dir: "skills"
+  # guide-persona 是讲解员的基础人设和规则（多轮对话改 SKILL.md，单轮 /ask 改 ask.md）
+  default_enabled: ["guide-persona"]   # 没有 skill_setting 记录时的默认启停；管理后台可覆盖
+
+# ---------- 按钮录音提问：本机 faster-whisper（音频不出本机） ----------
+# 留空 model_path 时依次查找 backend/models/faster-whisper-large-v3 和本机 WSL 的
+# \wsl.localhost\Ubuntu\root\Model\faster-whisper-large-v3；也可设 XJ_ASR_MODEL_PATH。
+asr:
+  enabled: true
+  model_path: ""
+  device: "cpu"
+  compute_type: "int8"
+  cpu_threads: 4
+  language: "zh"
